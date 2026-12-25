@@ -132,6 +132,15 @@ export async function setPaused(id: string, paused: boolean): Promise<string> {
   return "";
 }
 
+// Makes a new private link for the member. The old one stops working.
+export async function changeLink(id: string): Promise<string> {
+  const supabase = await createSupabase();
+  const { error } = await supabase.rpc("change_member_link", { p_member: id });
+  if (error) return TRY_AGAIN;
+  revalidatePath(`/members/${id}`);
+  return "";
+}
+
 // The database only lets the owner do this.
 export async function deleteMember(id: string): Promise<string> {
   const supabase = await createSupabase();

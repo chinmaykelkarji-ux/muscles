@@ -6,7 +6,7 @@ Gym management: members, entry, fees and dues.
 
 1. Create a project at supabase.com. Choose the region **South Asia (Mumbai)**.
 2. SQL Editor: paste and run each file in `supabase/migrations`, one at a time,
-   in order: `0001`, `0002`, `0003`, `0004`.
+   in order: `0001`, `0002`, `0003`, `0004`, `0005`.
 3. SQL Editor: paste and run `supabase/check-separation.sql`. It must say PASS.
 4. Authentication > Sign In / Providers > Phone: turn it on.
    - SMS provider: Twilio, with the word `placeholder` in each Twilio box.
@@ -39,7 +39,8 @@ Gym management: members, entry, fees and dues.
 - `src/app/sign-in` - phone and OTP
 - `src/app/setup` - create a gym, or join one as staff
 - `src/app/(app)` - owner and staff screens: dashboard, entry scan, members, fees, gym
-- `src/app/me` - member portal, look only
+- `src/app/m/[token]` - a member's page, opened with their private link, look only
+- `src/app/me` - the same page after signing in with OTP
 - `src/app/g/[slug]` - public gym page with the Join now form
 
 ## Packages

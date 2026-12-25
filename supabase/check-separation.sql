@@ -16,6 +16,7 @@ declare
   member_b uuid;
   token_a uuid;
   token_b uuid;
+  link_a uuid;
   j jsonb;
   t text;
   n integer;
@@ -152,6 +153,19 @@ begin
       raise exception 'FAIL: more than the dues can be paid';
     exception when check_violation then null; end;
 
+    begin
+      perform public.change_member_link(member_b);
+      raise exception 'FAIL: gym A can change a gym B link';
+    exception when insufficient_privilege then null; end;
+    begin
+      update public.members set link_token = gen_random_uuid() where id = member_a;
+      raise exception 'FAIL: a link can be typed in by hand';
+    exception when insufficient_privilege then null; end;
+    select link_token into link_a from public.members where id = member_a;
+    perform public.change_member_link(member_a);
+    select count(*) into n from public.member_page(link_a);
+    if n <> 0 then raise exception 'FAIL: the old link still works'; end if;
+
     perform public.take_payment(member_a, 100, 'cash', current_date - 1);
     -- 500 is still unpaid, so after renewing for 1000 with 300 paid: 1200 due
     perform public.renew_member(member_a, 1, 'monthly', current_date, current_date + 30, 1000, 300, 'upi');
@@ -183,6 +197,20 @@ begin
     perform public.request_join('check-' || gym_b, 'Visitor', '6000000009', 'monthly');
     select count(*) into n from public.public_gym('check-' || gym_a);
     if n <> 1 then raise exception 'FAIL: public page not working'; end if;
+    -- private links: one member each, and the QR card's code must not open it
+    reset role;
+    select link_token into link_a from public.members where id = member_a;
+    set local role anon;
+    select count(*) into n from public.member_page(link_a);
+    if n <> 1 then raise exception 'FAIL: private link shows % members', n; end if;
+    select count(*) into n from public.member_page(token_a);
+    if n <> 0 then raise exception 'FAIL: the QR code opens the private page'; end if;
+    select count(*) into n from public.member_page(null);
+    if n <> 0 then raise exception 'FAIL: an empty link shows a member'; end if;
+    begin
+      perform public.change_member_link(member_a);
+      raise exception 'FAIL: links can be changed without signing in';
+    exception when insufficient_privilege then null; end;
     begin
       perform public.dashboard();
       raise exception 'FAIL: dashboard works without signing in';

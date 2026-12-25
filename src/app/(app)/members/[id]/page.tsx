@@ -16,7 +16,7 @@ import { photoLinks } from "@/lib/storage";
 import { createSupabase } from "@/lib/supabase";
 import { Initials, Row, StatusBadge } from "@/app/parts";
 import { ConfirmButton } from "@/app/form-parts";
-import { deleteMember } from "../actions";
+import { changeLink, deleteMember } from "../actions";
 import { PauseButton } from "../pause-button";
 
 const HISTORY = 50;
@@ -35,7 +35,7 @@ export default async function MemberPage({
     supabase
       .from("members")
       .select(
-        "full_name, phone, photo_path, join_date, plan, plan_start, plan_end, fee_amount, carried_due, amount_paid, due_amount, paused, paused_on, notes",
+        "full_name, phone, photo_path, join_date, plan, plan_start, plan_end, fee_amount, carried_due, amount_paid, due_amount, paused, paused_on, notes, link_token",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -61,9 +61,9 @@ export default async function MemberPage({
   const photo = (await photoLinks(supabase, [m.photo_path])).get(m.photo_path);
   const expired = !m.paused && m.plan_end < todayInIndia();
 
-  // The member's own link: they sign in there with their phone and OTP.
+  // The member's private link. It opens their page without signing in.
   const host = (await headers()).get("host");
-  const portal = `${host?.startsWith("localhost") ? "http" : "https"}://${host}/me`;
+  const portal = `${host?.startsWith("localhost") ? "http" : "https"}://${host}/m/${m.link_token}`;
 
   return (
     <div className="space-y-6">
@@ -128,7 +128,7 @@ export default async function MemberPage({
         <a
           href={whatsappLink(
             m.phone,
-            `Namaste ${m.full_name}, see your plan, dues and entries at ${gym.name} here: ${portal} Sign in with this phone number.`,
+            `Namaste ${m.full_name}, see your plan, dues and entries at ${gym.name} here: ${portal} This link is only for you, please do not share it.`,
           )}
           target="_blank"
           rel="noreferrer"
@@ -190,6 +190,12 @@ export default async function MemberPage({
           Edit
         </Link>
         <PauseButton id={id} paused={m.paused} />
+        <ConfirmButton
+          label="Change member link"
+          question={`Make a new link for ${m.full_name}? The old link stops working. Send the new one on WhatsApp.`}
+          confirmLabel="Yes, change link"
+          action={changeLink.bind(null, id)}
+        />
         {gym.role === "owner" && (
           <ConfirmButton
             label="Delete"
