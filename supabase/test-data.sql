@@ -1,6 +1,6 @@
 -- TEST DATA ONLY. Never run this on the live database.
--- Makes "Test Gym" with 500 pretend members, owned by owner@test.com.
--- First create that user in Supabase > Authentication > Users > Add user.
+-- Adds 500 pretend members to the gym owned by the test number 99999 00001.
+-- First sign in to the app with that number and create the gym.
 
 do $$
 declare
@@ -8,14 +8,12 @@ declare
   g uuid;
   today date := private.today();
 begin
-  select id into owner from auth.users where email = 'owner@test.com';
-  if owner is null then
-    raise exception 'User owner@test.com not found. Create it in Authentication > Users first.';
+  select s.user_id, s.gym_id into owner, g
+  from public.gym_staff s join auth.users u on u.id = s.user_id
+  where u.phone = '919999900001' and s.role = 'owner';
+  if g is null then
+    raise exception 'No gym found. Sign in to the app with 99999 00001 and create a gym first.';
   end if;
-
-  insert into public.gyms (owner_id, name, slug) values (owner, 'Test Gym', 'test-gym')
-  returning id into g;
-  insert into public.gym_staff (user_id, gym_id, role) values (owner, g, 'owner');
 
   insert into public.members
     (gym_id, full_name, phone, join_date, plan, plan_start, plan_end, fee_amount, paused)
@@ -44,9 +42,9 @@ begin
          case when right(phone, 1)::int % 2 = 0 then 'cash' else 'upi' end::public.payment_method,
          owner
   from public.members
-  where gym_id = g and right(phone, 3)::int % 6 <> 0;
+  where gym_id = g and phone between '9000000000' and '9000000499' and right(phone, 3)::int % 6 <> 0;
 end $$;
 
 select g.name as gym, count(*) as members
 from public.gyms g join public.members m on m.gym_id = g.id
-where g.slug = 'test-gym' group by g.name;
+group by g.id, g.name;

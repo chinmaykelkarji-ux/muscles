@@ -1,5 +1,5 @@
 -- Proves that one gym cannot see or change another gym's data.
--- Run in Supabase > SQL Editor. It makes two pretend gyms, tries to break in,
+-- Run in Supabase > SQL Editor, after all files in migrations. It makes two pretend gyms, tries to break in,
 -- then removes everything it made. Your own data is not touched.
 -- Good result: one row saying PASS. Any red error means a check failed.
 
@@ -8,6 +8,7 @@ declare
   owner_a uuid := gen_random_uuid();
   owner_b uuid := gen_random_uuid();
   staff_a uuid := gen_random_uuid();
+  newcomer uuid := gen_random_uuid();
   gym_a uuid := gen_random_uuid();
   gym_b uuid := gen_random_uuid();
   member_a uuid;
@@ -113,12 +114,104 @@ begin
     -- ---- not signed in at all
     reset role;
     set local role anon;
-    foreach t in array array['gyms', 'gym_staff', 'members', 'payments', 'entries', 'member_list'] loop
+    foreach t in array array['gyms', 'gym_staff', 'members', 'payments', 'entries', 'member_list',
+      'staff_invites', 'my_gym'] loop
       begin
         execute format('select count(*) from public.%I', t) into n;
         raise exception 'FAIL: % can be read without signing in', t;
       exception when insufficient_privilege then null; end;
     end loop;
+    reset role;
+
+    -- ---- owner of gym A: staff numbers and gym details
+    perform set_config('request.jwt.claims', json_build_object('sub', owner_a, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', owner_a::text, true);
+    set local role authenticated;
+    insert into public.staff_invites (gym_id, phone, full_name) values (gym_a, '6000000001', 'New Staff');
+    begin
+      insert into public.staff_invites (gym_id, phone, full_name) values (gym_b, '6000000002', 'x');
+      raise exception 'FAIL: owner A can add staff to gym B';
+    exception when insufficient_privilege then null; end;
+    update public.gyms set address = 'x';
+    get diagnostics n = row_count;
+    if n <> 1 then raise exception 'FAIL: owner A changed % gyms', n; end if;
+    begin
+      update public.gyms set owner_id = staff_a;
+      raise exception 'FAIL: a gym can be handed to another login';
+    exception when insufficient_privilege then null; end;
+    delete from public.gym_staff where gym_id = gym_b or role = 'owner';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'FAIL: owner A can remove gym B staff or an owner'; end if;
+    update public.members set paused = true where id = member_a;
+    if (select paused_on from public.members where id = member_a) is null then
+      raise exception 'FAIL: pause date not saved';
+    end if;
+    reset role;
+
+    -- ---- staff of gym A must not manage staff, gym details or the logo
+    perform set_config('request.jwt.claims', json_build_object('sub', staff_a, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', staff_a::text, true);
+    set local role authenticated;
+    update public.gyms set address = 'hacked';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'FAIL: staff can edit the gym'; end if;
+    select count(*) into n from public.staff_invites;
+    if n <> 0 then raise exception 'FAIL: staff can see invites'; end if;
+    begin
+      insert into public.staff_invites (gym_id, phone, full_name) values (gym_a, '6000000003', 'x');
+      raise exception 'FAIL: staff can add staff';
+    exception when insufficient_privilege then null; end;
+    begin
+      insert into storage.objects (bucket_id, name) values ('gym-logos', gym_a || '/x.jpg');
+      raise exception 'FAIL: staff can change the logo';
+    exception when insufficient_privilege then null; end;
+    reset role;
+
+    -- ---- a new person: sees nothing, and joins only where their number was added
+    insert into auth.users (id, email) values (newcomer, newcomer || '@check.invalid');
+    perform set_config('request.jwt.claims', json_build_object('sub', newcomer, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', newcomer::text, true);
+    set local role authenticated;
+    select count(*) into n from public.members;
+    if n <> 0 then raise exception 'FAIL: a login without a gym can see members'; end if;
+    begin
+      perform public.create_gym('X', null, '6000000001', null);
+      raise exception 'FAIL: gym created without a verified phone';
+    exception when insufficient_privilege then null; end;
+    reset role;
+    update auth.users set phone = '916000000001' where id = newcomer;
+    set local role authenticated;
+    begin
+      perform public.join_gym(gym_a);
+      raise exception 'FAIL: joined with an unverified phone';
+    exception when insufficient_privilege then null; end;
+    reset role;
+    update auth.users set phone_confirmed_at = now() where id = newcomer;
+    set local role authenticated;
+    begin
+      perform public.join_gym(gym_b);
+      raise exception 'FAIL: joined a gym that did not add this number';
+    exception when insufficient_privilege then null; end;
+    perform public.join_gym(gym_a);
+    select count(*) into n from public.my_gym where id = gym_a and role = 'staff';
+    if n <> 1 then raise exception 'FAIL: invited staff could not join'; end if;
+    begin
+      perform public.create_gym('Second gym', null, '6000000001', null);
+      raise exception 'FAIL: one login has two gyms';
+    exception when unique_violation then null; end;
+    reset role;
+
+    -- ---- owner removes that person: they lose access at once
+    perform set_config('request.jwt.claims', json_build_object('sub', owner_a, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', owner_a::text, true);
+    set local role authenticated;
+    delete from public.gym_staff where user_id = newcomer;
+    reset role;
+    perform set_config('request.jwt.claims', json_build_object('sub', newcomer, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', newcomer::text, true);
+    set local role authenticated;
+    select count(*) into n from public.members;
+    if n <> 0 then raise exception 'FAIL: removed staff can still see members'; end if;
     reset role;
 
     -- ---- owner deletes own member: the payment must stay in the totals

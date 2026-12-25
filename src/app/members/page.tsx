@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { cleanPhone, showDate, showRupees } from "@/lib/members";
+import { needGym } from "@/lib/gym";
+import { photoLinks } from "@/lib/storage";
 import { createSupabase } from "@/lib/supabase";
 import { SearchBox } from "./search-box";
 
@@ -67,28 +69,21 @@ export default async function Members({
   if (due) query = query.gt("due_amount", 0);
 
   const [gym, list] = await Promise.all([
-    supabase.from("gyms").select("name").maybeSingle(),
+    needGym(supabase),
     query,
   ]);
-  if (gym.error) throw gym.error;
   if (list.error) throw list.error;
-
-  if (!gym.data) {
-    return <p>This login has no gym yet.</p>;
-  }
 
   const members = list.data as Member[];
   const total = list.count ?? 0;
 
-  // Photos are private, so each needs a temporary link.
-  const paths = members.flatMap((m) => m.photo_path ?? []);
-  const photos = new Map<string, string>();
-  if (paths.length > 0) {
-    const { data } = await supabase.storage
-      .from("member-photos")
-      .createSignedUrls(paths, 60 * 60);
-    data?.forEach((p) => p.path && p.signedUrl && photos.set(p.path, p.signedUrl));
-  }
+  const photos = await photoLinks(
+    supabase,
+    members.map((m) => m.photo_path),
+  );
+  const logo =
+    gym.logo_path &&
+    supabase.storage.from("gym-logos").getPublicUrl(gym.logo_path).data.publicUrl;
 
   const chip = (label: string, selected: boolean, href: string) => (
     <Link
@@ -107,9 +102,26 @@ export default async function Members({
 
   return (
     <div className="space-y-4">
-      <header>
-        <p className="break-words text-neutral-600">{gym.data.name}</p>
-        <h1 className="text-3xl font-bold">Members</h1>
+      <header className="flex items-center gap-3">
+        {logo && (
+          <img
+            src={logo}
+            alt=""
+            width={56}
+            height={56}
+            className="size-14 shrink-0 rounded-lg object-contain"
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-neutral-600">{gym.name}</p>
+          <h1 className="text-3xl font-bold">Members</h1>
+        </div>
+        <Link
+          href="/gym"
+          className="flex min-h-12 shrink-0 items-center rounded-lg border border-neutral-400 px-4 font-medium"
+        >
+          Gym
+        </Link>
       </header>
 
       <Link href="/members/new" className="button">
@@ -148,7 +160,12 @@ export default async function Members({
         {members.map((m) => {
           const photo = m.photo_path && photos.get(m.photo_path);
           return (
-            <li key={m.id} className="flex items-center gap-3 py-3">
+            <li key={m.id}>
+              <Link
+                href={`/members/${m.id}`}
+                prefetch={false}
+                className="flex items-center gap-3 py-3"
+              >
               {photo ? (
                 <img
                   src={photo}
@@ -190,6 +207,7 @@ export default async function Members({
                   </p>
                 )}
               </div>
+              </Link>
             </li>
           );
         })}

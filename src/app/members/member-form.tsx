@@ -1,95 +1,59 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { PLANS, planEndDate, showRupees, type Plan } from "@/lib/members";
-import { addMember } from "./actions";
+import { ErrorText, Field, useSave } from "../form-parts";
+import { saveMember } from "./actions";
 
-// Phone photos are several MB. Shrink to about 50 KB before sending.
-async function shrinkPhoto(file: File): Promise<Blob> {
-  const image = await createImageBitmap(file);
-  const scale = Math.min(1, 600 / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fff"; // see-through pictures get a white background
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("no photo"))),
-      "image/jpeg",
-      0.8,
-    ),
-  );
-}
+export type EditableMember = {
+  id: string;
+  full_name: string;
+  phone: string;
+  photo_path: string | null;
+  join_date: string;
+  plan: Plan;
+  plan_start: string;
+  plan_end: string;
+  fee_amount: number;
+  amount_paid: number;
+  notes: string | null;
+};
 
-function Field({
-  label,
-  children,
+// Used for both adding (no member given) and editing.
+export function MemberForm({
+  today,
+  member,
 }: {
-  label: string;
-  children: React.ReactNode;
+  today: string;
+  member?: EditableMember;
 }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block font-medium">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-export function AddMemberForm({ today }: { today: string }) {
-  const [plan, setPlan] = useState<Plan>("monthly");
-  const [start, setStart] = useState(today);
-  const [end, setEnd] = useState(planEndDate(today, "monthly"));
-  const [fee, setFee] = useState("");
+  const [plan, setPlan] = useState<Plan>(member?.plan ?? "monthly");
+  const [start, setStart] = useState(member?.plan_start ?? today);
+  const [end, setEnd] = useState(member?.plan_end ?? planEndDate(today, "monthly"));
+  const [fee, setFee] = useState(member ? String(member.fee_amount) : "");
   const [paid, setPaid] = useState("");
-  const [error, setError] = useState("");
-  const [saving, startSaving] = useTransition();
+  const { error, saving, submit } = useSave();
 
-  const due = Number(fee) - Number(paid);
-
-  function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setError("");
-    startSaving(async () => {
-      const photo = form.get("photo");
-      form.delete("photo");
-      if (photo instanceof File && photo.size > 0) {
-        try {
-          form.set("photo", await shrinkPhoto(photo), "photo.jpg");
-        } catch {
-          setError("This photo cannot be used. Choose another one.");
-          return;
-        }
-      }
-      try {
-        const message = await addMember(form);
-        if (message) setError(message);
-      } catch (problem) {
-        // Next.js uses a special error to move to the next page
-        if (String((problem as { digest?: string })?.digest).startsWith("NEXT_"))
-          throw problem;
-        setError("Could not save. Check your internet and try again.");
-      }
-    });
-  }
+  const due = Number(fee) - (member ? member.amount_paid : Number(paid));
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form
+      onSubmit={(event) =>
+        submit(event, (form) => saveMember(member?.id ?? null, form))
+      }
+      className="space-y-5"
+    >
       <Field label="Full name">
-        <input name="full_name" className="field" required maxLength={100} autoComplete="off" />
+        <input name="full_name" className="field" required maxLength={100} autoComplete="off" defaultValue={member?.full_name} />
       </Field>
       <Field label="Phone">
-        <input name="phone" type="tel" className="field" required maxLength={20} autoComplete="off" />
+        <input name="phone" type="tel" className="field" required maxLength={20} autoComplete="off" defaultValue={member?.phone} />
       </Field>
-      <Field label="Photo (optional)">
+      <Field label={member?.photo_path ? "Change photo (optional)" : "Photo (optional)"}>
         <input name="photo" type="file" accept="image/*" className="field py-3 text-base" />
       </Field>
       <Field label="Join date">
-        <input name="join_date" type="date" className="field" required defaultValue={today} />
+        <input name="join_date" type="date" className="field" required defaultValue={member?.join_date ?? today} />
       </Field>
       <Field label="Plan">
         <select
@@ -145,6 +109,7 @@ export function AddMemberForm({ today }: { today: string }) {
           onChange={(event) => setFee(event.target.value.replace(/\D/g, ""))}
         />
       </Field>
+      {!member && (
       <Field label="Amount paid now (₹)">
         <input
           name="paid"
@@ -157,6 +122,7 @@ export function AddMemberForm({ today }: { today: string }) {
           onChange={(event) => setPaid(event.target.value.replace(/\D/g, ""))}
         />
       </Field>
+      )}
       {Number(paid) > 0 && (
         <fieldset>
           <legend className="mb-1 font-medium">Paid by</legend>
@@ -183,15 +149,11 @@ export function AddMemberForm({ today }: { today: string }) {
         <p className="text-xl font-semibold">Dues: {showRupees(due)}</p>
       )}
       <Field label="Notes (optional)">
-        <textarea name="notes" rows={3} maxLength={1000} className="field py-3" />
+        <textarea name="notes" rows={3} maxLength={1000} className="field py-3" defaultValue={member?.notes ?? ""} />
       </Field>
-      {error && (
-        <p role="alert" className="font-semibold text-red-700">
-          {error}
-        </p>
-      )}
+      <ErrorText>{error}</ErrorText>
       <button className="button" disabled={saving}>
-        {saving ? "Saving..." : "Save member"}
+        {saving ? "Saving..." : member ? "Save changes" : "Save member"}
       </button>
     </form>
   );

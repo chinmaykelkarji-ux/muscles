@@ -51,3 +51,8 @@ export function cleanPhone(text: string) {
   if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
   return digits;
 }
+
+// Member ids look like d2a1ef5d-fca6-4fd5-98d6-cef9f9030866
+export function isId(text: string) {
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(text);
+}
