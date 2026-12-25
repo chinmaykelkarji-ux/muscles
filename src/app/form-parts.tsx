@@ -13,7 +13,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block font-medium">{label}</span>
+      <span className="mb-1.5 block text-base font-semibold">{label}</span>
       {children}
     </label>
   );
@@ -22,7 +22,7 @@ export function Field({
 export function ErrorText({ children }: { children: string }) {
   if (!children) return null;
   return (
-    <p role="alert" className="font-semibold text-red-700">
+    <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-700">
       {children}
     </p>
   );
@@ -117,7 +117,7 @@ export function ConfirmButton({
     );
   }
   return (
-    <div className="w-full space-y-3 rounded-lg border border-red-700 p-4">
+    <div className="col-span-full w-full space-y-3 rounded-xl border border-red-300 p-4">
       <p>{question}</p>
       <ErrorText>{error}</ErrorText>
       <button

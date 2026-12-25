@@ -33,7 +33,7 @@ export default async function Card({ params }: { params: Promise<{ id: string }>
       <Link href={`/members/${id}`} className="back print:hidden">
         Back to member
       </Link>
-      <div className="mx-auto w-72 rounded-lg border border-neutral-400 p-5 text-center print:mx-0">
+      <div className="mx-auto w-72 rounded-xl border border-neutral-400 p-5 text-center print:mx-0">
         <p className="text-lg font-bold break-words">{gym.name}</p>
         {/* the white border around the code is needed for scanning */}
         <svg

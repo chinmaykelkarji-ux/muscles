@@ -21,7 +21,7 @@ export default async function GymPage({
     <div className="space-y-6">
       <h1 className="text-3xl font-bold break-words">{gym.name}</h1>
       {logo === "failed" && (
-        <p role="alert" className="font-semibold text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-700">
           Your gym is ready, but the logo was not saved. Try the logo again.
         </p>
       )}
@@ -38,7 +38,7 @@ export default async function GymPage({
                 <img
                   src={supabase.storage.from("gym-logos").getPublicUrl(path).data.publicUrl}
                   alt=""
-                  className="w-full rounded-lg"
+                  className="w-full rounded-xl"
                 />
                 <ConfirmButton
                   label="Remove photo"
@@ -76,11 +76,11 @@ async function StaffSection() {
   return (
     <section className="space-y-5 border-t border-neutral-200 pt-6">
       <h2 className="text-2xl font-bold">Staff</h2>
-      <p>
+      <p className="text-neutral-600">
         Add their phone number. They open this app, sign in with their own OTP
         and tap Join.
       </p>
-      <ul className="divide-y divide-neutral-200">
+      <ul className="rows empty:hidden">
         {staff.data.map((person) => (
           <li key={person.user_id} className="space-y-3 py-4">
             <p className="font-semibold break-words">{person.full_name}</p>

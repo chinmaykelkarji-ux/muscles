@@ -9,7 +9,7 @@ export default async function AppLayout({
 }) {
   const gym = await findGym(await createSupabase());
   return (
-    <div className="pb-24 print:pb-0">
+    <div className="pb-24 md:pt-16 md:pb-4 print:p-0">
       {children}
       {gym && <Nav owner={gym.role === "owner"} />}
     </div>

@@ -8,9 +8,17 @@
 @layer base {
   html {
     color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-white text-lg text-neutral-900;
+    @apply bg-white text-lg text-neutral-900 antialiased;
+  }
+  h1,
+  h2 {
+    @apply tracking-tight;
+  }
+  dd {
+    @apply tabular-nums;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
@@ -18,19 +26,33 @@
 }
 
 @layer components {
+  .button,
+  .button-plain,
+  .button-danger {
+    @apply flex min-h-14 w-full cursor-pointer items-center justify-center rounded-xl border px-5 text-center text-lg font-semibold disabled:cursor-default disabled:opacity-60;
+  }
   .button {
-    @apply flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg bg-accent px-5 text-lg font-semibold text-white disabled:cursor-default disabled:opacity-60;
+    @apply border-accent bg-accent text-white not-disabled:hover:bg-blue-800;
   }
   .button-plain {
-    @apply flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg border border-accent bg-white px-5 text-lg font-semibold text-accent disabled:cursor-default disabled:opacity-60;
+    @apply border-neutral-300 bg-white text-accent not-disabled:hover:bg-neutral-50;
   }
   .button-danger {
-    @apply flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg border border-red-700 bg-white px-5 text-lg font-semibold text-red-700 disabled:cursor-default disabled:opacity-60;
+    @apply border-red-300 bg-white text-red-700 not-disabled:hover:bg-red-50;
   }
   .back {
     @apply inline-flex min-h-12 items-center font-semibold text-accent;
   }
+  .card {
+    @apply rounded-xl border border-neutral-200 bg-white;
+  }
+  .rows {
+    @apply divide-y divide-neutral-200 rounded-xl border border-neutral-200 px-4;
+  }
   .field {
-    @apply block min-h-14 w-full min-w-0 rounded-lg border border-neutral-400 bg-white px-4 text-lg;
+    @apply block min-h-14 w-full min-w-0 rounded-xl border border-neutral-400 bg-white px-4 text-lg placeholder:text-neutral-500;
+  }
+  .field[type="file"] {
+    @apply px-2 py-2 text-base text-neutral-600 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-4 file:font-semibold file:text-neutral-900;
   }
 }

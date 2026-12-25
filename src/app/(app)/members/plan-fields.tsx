@@ -7,7 +7,7 @@ import { PLANS, planEndDate, showRupees, type Plan } from "@/lib/members";
 export function PaidBy() {
   return (
     <fieldset>
-      <legend className="mb-1 font-medium">Paid by</legend>
+      <legend className="mb-1.5 text-base font-semibold">Paid by</legend>
       <div className="grid grid-cols-2 gap-3">
         {[
           ["cash", "Cash"],
@@ -121,7 +121,9 @@ export function PlanFields({
       )}
       {Number(paid) > 0 && <PaidBy />}
       {fee !== "" && due >= 0 && (
-        <p className="text-xl font-semibold">Dues: {showRupees(due)}</p>
+        <p className="flex justify-between rounded-xl bg-neutral-100 px-4 py-3 text-xl font-bold">
+          <span>Dues</span> <span className="tabular-nums">{showRupees(due)}</span>
+        </p>
       )}
     </>
   );

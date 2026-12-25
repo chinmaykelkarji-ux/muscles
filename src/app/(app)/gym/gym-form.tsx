@@ -37,10 +37,10 @@ export function GymForm({ gym }: { gym?: Gym }) {
         />
       </Field>
       <Field label={gym?.logo_path ? "Change logo (optional)" : "Logo (optional)"}>
-        <input name="photo" type="file" accept="image/*" className="field py-3 text-base" />
+        <input name="photo" type="file" accept="image/*" className="field" />
       </Field>
       <fieldset className="space-y-3">
-        <legend className="mb-1 font-medium">
+        <legend className="mb-1.5 text-base font-semibold">
           Plan prices in ₹ (shown on your public page)
         </legend>
         <div className="grid grid-cols-2 gap-3">
@@ -62,7 +62,7 @@ export function GymForm({ gym }: { gym?: Gym }) {
         </p>
       </fieldset>
       <ErrorText>{error}</ErrorText>
-      {saved && <p role="status" className="font-semibold">Saved</p>}
+      {saved && <p role="status" className="rounded-xl bg-blue-50 px-4 py-3 font-semibold text-accent">Saved</p>}
       <button className="button" disabled={saving}>
         {saving ? "Saving..." : gym ? "Save" : "Create gym"}
       </button>

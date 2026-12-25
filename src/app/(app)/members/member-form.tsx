@@ -48,7 +48,7 @@ export function MemberForm({
         <input name="phone" type="tel" className="field" required maxLength={20} autoComplete="off" defaultValue={known?.phone} />
       </Field>
       <Field label={member?.photo_path ? "Change photo (optional)" : "Photo (optional)"}>
-        <input name="photo" type="file" accept="image/*" className="field py-3 text-base" />
+        <input name="photo" type="file" accept="image/*" className="field" />
       </Field>
       <Field label="Join date">
         <input name="join_date" type="date" className="field" required defaultValue={member?.join_date ?? today} />

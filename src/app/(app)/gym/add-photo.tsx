@@ -14,7 +14,7 @@ export function AddPhoto() {
       onSubmit={(event) => submit(event, addGymPhoto, () => form.current?.reset())}
     >
       <Field label="Add a photo (up to 6)">
-        <input name="photo" type="file" accept="image/*" required className="field py-3 text-base" />
+        <input name="photo" type="file" accept="image/*" required className="field" />
       </Field>
       <ErrorText>{error}</ErrorText>
       <button className="button-plain" disabled={saving}>

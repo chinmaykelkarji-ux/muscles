@@ -36,10 +36,10 @@ export default async function Dashboard() {
   const t = totals.data![0];
 
   const box = (label: string, value: string, href: string, note?: string) => (
-    <Link href={href} className="rounded-lg border border-neutral-300 p-4">
-      <span className="block text-3xl font-bold">{value}</span>
-      <span className="block text-base">{label}</span>
-      {note && <span className="block text-base text-neutral-600">{note}</span>}
+    <Link href={href} className="card flex flex-col p-4 hover:border-neutral-400">
+      <span className="text-base text-neutral-600">{label}</span>
+      <span className="mt-1 text-3xl font-bold tracking-tight break-words tabular-nums">{value}</span>
+      {note && <span className="text-base text-neutral-600">{note}</span>}
     </Link>
   );
 
@@ -48,7 +48,7 @@ export default async function Dashboard() {
       <h1 className="text-3xl font-bold break-words">{gym.name}</h1>
 
       {shared.data!.length > 0 && (
-        <section role="alert" className="rounded-lg border-2 border-red-700 p-4">
+        <section role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4">
           <h2 className="text-xl font-bold text-red-700">Card shared?</h2>
           <p className="text-base">
             The same card was scanned on two phones within 10 minutes today.
@@ -79,8 +79,8 @@ export default async function Dashboard() {
 
       {requests.data!.length > 0 && (
         <section>
-          <h2 className="text-xl font-bold">New join requests</h2>
-          <ul className="divide-y divide-neutral-200">
+          <h2 className="mb-2 text-xl font-bold">New join requests</h2>
+          <ul className="rows">
             {requests.data!.map((r) => (
               <li key={r.id} className="space-y-3 py-4">
                 <div>
@@ -90,15 +90,17 @@ export default async function Dashboard() {
                   </a>
                   <p>{PLANS[r.plan as Plan].label}</p>
                 </div>
-                <Link href={`/members/new?request=${r.id}`} className="button">
-                  Approve
-                </Link>
-                <ConfirmButton
-                  label="Reject"
-                  question={`Reject ${r.full_name}?`}
-                  confirmLabel="Yes, reject"
-                  action={removeJoinRequest.bind(null, r.id)}
-                />
+                <div className="grid grid-cols-2 gap-3">
+                  <Link href={`/members/new?request=${r.id}`} className="button">
+                    Approve
+                  </Link>
+                  <ConfirmButton
+                    label="Reject"
+                    question={`Reject ${r.full_name}?`}
+                    confirmLabel="Yes, reject"
+                    action={removeJoinRequest.bind(null, r.id)}
+                  />
+                </div>
               </li>
             ))}
           </ul>
@@ -106,9 +108,9 @@ export default async function Dashboard() {
       )}
 
       <section>
-        <h2 className="text-xl font-bold">Who is due</h2>
-        {due.data!.length === 0 && <p>Nobody is due.</p>}
-        <ul className="divide-y divide-neutral-200">
+        <h2 className="mb-2 text-xl font-bold">Who is due</h2>
+        {due.data!.length === 0 && <p className="text-neutral-600">Nobody is due.</p>}
+        <ul className="rows empty:hidden">
           {due.data!.map((m) => (
             <li key={m.id}>
               <Link

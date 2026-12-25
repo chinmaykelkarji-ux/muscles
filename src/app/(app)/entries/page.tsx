@@ -42,10 +42,10 @@ export default async function Entries({
           </Link>
         )}
       </div>
-      <p className="text-neutral-600">
+      <p className="text-base text-neutral-600">
         {list.count} {list.count === 1 ? "entry" : "entries"}
       </p>
-      <ul className="divide-y divide-neutral-200">
+      <ul className="rows empty:hidden">
         {list.data.map((e) => (
           <li key={e.id}>
             <Link
@@ -64,7 +64,7 @@ export default async function Entries({
                   </span>
                 )}
               </span>
-              <span className="shrink-0">{showTime(e.entered_at)}</span>
+              <span className="shrink-0 text-neutral-600 tabular-nums">{showTime(e.entered_at)}</span>
             </Link>
           </li>
         ))}

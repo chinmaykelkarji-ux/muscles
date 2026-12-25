@@ -3,6 +3,7 @@ import { cleanPhone, showDate, showRupees } from "@/lib/members";
 import { needGym } from "@/lib/gym";
 import { photoLinks } from "@/lib/storage";
 import { createSupabase } from "@/lib/supabase";
+import { Initials, StatusBadge } from "@/app/parts";
 import { SearchBox } from "./search-box";
 
 const PAGE_SIZE = 50;
@@ -90,10 +91,10 @@ export default async function Members({
       href={href}
       prefetch={false}
       aria-current={selected ? "true" : undefined}
-      className={`flex min-h-12 items-center rounded-lg border px-4 font-medium ${
+      className={`flex min-h-12 items-center rounded-full border px-2.5 text-base font-semibold ${
         selected
           ? "border-accent bg-accent text-white"
-          : "border-neutral-400 bg-white"
+          : "border-neutral-300 bg-white text-neutral-700"
       }`}
     >
       {label}
@@ -109,18 +110,17 @@ export default async function Members({
             alt=""
             width={56}
             height={56}
-            className="size-14 shrink-0 rounded-lg object-contain"
+            className="size-14 shrink-0 rounded-xl object-contain"
           />
         )}
         <div className="min-w-0 flex-1">
-          <p className="break-words text-neutral-600">{gym.name}</p>
+          <p className="text-base break-words text-neutral-600">{gym.name}</p>
           <h1 className="text-3xl font-bold">Members</h1>
         </div>
+        <Link href="/members/new" className="button w-auto shrink-0">
+          Add member
+        </Link>
       </header>
-
-      <Link href="/members/new" className="button">
-        Add member
-      </Link>
 
       <SearchBox />
 
@@ -138,7 +138,7 @@ export default async function Members({
         {chip("Dues", !!due, linkTo({ q, status, due: due ? undefined : "1" }))}
       </nav>
 
-      <p className="text-neutral-600">
+      <p className="text-base text-neutral-600">
         {total} {total === 1 ? "member" : "members"}
       </p>
 
@@ -150,7 +150,7 @@ export default async function Members({
         </p>
       )}
 
-      <ul className="divide-y divide-neutral-200">
+      <ul className="rows empty:hidden">
         {members.map((m) => {
           const photo = m.photo_path && photos.get(m.photo_path);
           return (
@@ -170,12 +170,7 @@ export default async function Members({
                   className="size-13 shrink-0 rounded-full object-cover"
                 />
               ) : (
-                <span
-                  aria-hidden="true"
-                  className="flex size-13 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xl font-semibold"
-                >
-                  {[...m.full_name][0].toUpperCase()}
-                </span>
+                <Initials name={m.full_name} className="size-13 rounded-full text-lg" />
               )}
               <div className="min-w-0 flex-1">
                 <p className="font-semibold break-words">{m.full_name}</p>
@@ -186,17 +181,9 @@ export default async function Members({
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p
-                  className={
-                    m.status === "expired"
-                      ? "font-semibold text-red-700"
-                      : "text-neutral-600"
-                  }
-                >
-                  {STATUSES[m.status]}
-                </p>
+                <StatusBadge status={m.status} />
                 {m.due_amount > 0 && (
-                  <p className="font-semibold">
+                  <p className="mt-1 text-base font-semibold">
                     {showRupees(m.due_amount)} due
                   </p>
                 )}
@@ -212,7 +199,7 @@ export default async function Members({
           href={linkTo({ q, status, due, show: String(show + PAGE_SIZE) })}
           prefetch={false}
           scroll={false}
-          className="flex min-h-14 items-center justify-center rounded-lg border border-accent font-semibold text-accent"
+          className="button-plain"
         >
           Show more
         </Link>

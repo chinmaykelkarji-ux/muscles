@@ -125,9 +125,9 @@ export function Scanner() {
           ref={video}
           muted
           playsInline
-          className="aspect-square w-full rounded-lg bg-neutral-200 object-cover"
+          className="aspect-square w-full rounded-xl bg-neutral-200 object-cover"
         />
-        <p>Hold the member&apos;s QR code in front of the camera.</p>
+        <p className="text-center text-neutral-600">Hold the member&apos;s QR code in front of the camera.</p>
       </div>
     );
   }
@@ -147,7 +147,7 @@ export function Scanner() {
   return (
     <div className="space-y-4" role="status">
       <p
-        className={`rounded-lg p-5 text-center text-3xl font-bold text-white ${
+        className={`rounded-xl p-6 text-center text-3xl font-bold text-white ${
           answer.result === "ok"
             ? "bg-accent"
             : answer.result === "already"
@@ -159,7 +159,7 @@ export function Scanner() {
       </p>
 
       {answer.shared && (
-        <p className="rounded-lg border-2 border-red-700 p-4 text-xl font-bold text-red-700">
+        <p className="rounded-xl border border-red-300 bg-red-50 p-4 text-xl font-bold text-red-700">
           Card shared? This card was just used on another phone.
         </p>
       )}
@@ -171,7 +171,7 @@ export function Scanner() {
             <img
               src={answer.photo}
               alt={`Photo of ${answer.name}`}
-              className="size-28 shrink-0 rounded-lg object-cover"
+              className="size-28 shrink-0 rounded-xl object-cover"
             />
           )}
           <div className="min-w-0">
@@ -207,7 +207,7 @@ export function Scanner() {
           }}
         >
           <label className="block">
-            <span className="mb-1 block font-medium">Reason to allow entry</span>
+            <span className="mb-1.5 block text-base font-semibold">Reason to allow entry</span>
             <input
               className="field"
               required

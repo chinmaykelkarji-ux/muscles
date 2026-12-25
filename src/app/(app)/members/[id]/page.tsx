@@ -14,6 +14,7 @@ import {
 } from "@/lib/members";
 import { photoLinks } from "@/lib/storage";
 import { createSupabase } from "@/lib/supabase";
+import { Initials, Row, StatusBadge } from "@/app/parts";
 import { ConfirmButton } from "@/app/form-parts";
 import { deleteMember } from "../actions";
 import { PauseButton } from "../pause-button";
@@ -64,13 +65,6 @@ export default async function MemberPage({
   const host = (await headers()).get("host");
   const portal = `${host?.startsWith("localhost") ? "http" : "https"}://${host}/me`;
 
-  const row = (label: string, value: string, strong = false) => (
-    <div className="flex justify-between gap-4 py-2">
-      <dt className="text-neutral-600">{label}</dt>
-      <dd className={`text-right ${strong ? "font-bold" : ""}`}>{value}</dd>
-    </div>
-  );
-
   return (
     <div className="space-y-6">
       <Link href="/members" className="back">
@@ -82,42 +76,36 @@ export default async function MemberPage({
           <img
             src={photo}
             alt={`Photo of ${m.full_name}`}
-            width={112}
-            height={112}
-            className="size-28 shrink-0 rounded-lg object-cover"
+            width={96}
+            height={96}
+            className="size-24 shrink-0 rounded-xl object-cover"
           />
         ) : (
-          <span
-            aria-hidden="true"
-            className="flex size-28 shrink-0 items-center justify-center rounded-lg bg-neutral-200 text-4xl font-semibold"
-          >
-            {[...m.full_name][0].toUpperCase()}
-          </span>
+          <Initials name={m.full_name} className="size-24 rounded-xl text-3xl" />
         )}
         <div className="min-w-0">
           <h1 className="text-2xl font-bold break-words">{m.full_name}</h1>
           <a href={`tel:+91${m.phone}`} className="back">
             {m.phone}
           </a>
-          <p className={expired ? "font-semibold text-red-700" : "font-semibold"}>
-            {m.paused
-              ? `Paused${m.paused_on ? ` since ${showDate(m.paused_on)}` : ""}`
-              : expired
-                ? "Expired"
-                : "Active"}
+          <p>
+            <StatusBadge status={m.paused ? "paused" : expired ? "expired" : "active"} />
+            {m.paused && m.paused_on && (
+              <span className="text-base text-neutral-600"> since {showDate(m.paused_on)}</span>
+            )}
           </p>
         </div>
       </header>
 
-      <dl className="divide-y divide-neutral-200">
-        {row("Plan", PLANS[m.plan as Plan].label)}
-        {row("Start date", showDate(m.plan_start))}
-        {row("End date", showDate(m.plan_end))}
-        {row("Joined", showDate(m.join_date))}
-        {row("Fees", showRupees(m.fee_amount))}
-        {m.carried_due > 0 && row("Old dues", showRupees(m.carried_due))}
-        {row("Paid", showRupees(m.amount_paid))}
-        {row("Dues", showRupees(m.due_amount), m.due_amount > 0)}
+      <dl className="rows">
+        <Row label="Plan" value={PLANS[m.plan as Plan].label} />
+        <Row label="Start date" value={showDate(m.plan_start)} />
+        <Row label="End date" value={showDate(m.plan_end)} />
+        <Row label="Joined" value={showDate(m.join_date)} />
+        <Row label="Fees" value={showRupees(m.fee_amount)} />
+        {m.carried_due > 0 && <Row label="Old dues" value={showRupees(m.carried_due)} />}
+        <Row label="Paid" value={showRupees(m.amount_paid)} />
+        <Row label="Dues" value={showRupees(m.due_amount)} strong={m.due_amount > 0} />
       </dl>
 
       <div className="space-y-3">
@@ -152,26 +140,26 @@ export default async function MemberPage({
 
       {m.notes && (
         <section>
-          <h2 className="mb-1 text-xl font-bold">Notes</h2>
+          <h2 className="mb-2 text-xl font-bold">Notes</h2>
           <p className="break-words whitespace-pre-wrap">{m.notes}</p>
         </section>
       )}
 
       <section>
-        <h2 className="mb-1 text-xl font-bold">Payment history</h2>
-        {payments.data.length === 0 && <p>No payments yet.</p>}
-        <ul className="divide-y divide-neutral-200">
+        <h2 className="mb-2 text-xl font-bold">Payment history</h2>
+        {payments.data.length === 0 && <p className="text-neutral-600">No payments yet.</p>}
+        <ul className="rows empty:hidden">
           {payments.data.map((p) => (
-            <li key={p.id} className="flex justify-between gap-4 py-2">
+            <li key={p.id} className="flex justify-between gap-4 py-3">
               <span>
                 {showDate(p.paid_on)}
                 <span className="block text-base text-neutral-600">
                   Receipt {p.receipt_no}
                 </span>
               </span>
-              <span className="text-right">
+              <span className="text-right font-semibold tabular-nums">
                 {showRupees(p.amount)}
-                <span className="block text-base text-neutral-600">
+                <span className="block text-base font-normal text-neutral-600">
                   {p.method === "upi" ? "UPI" : "Cash"}
                 </span>
               </span>
@@ -181,11 +169,11 @@ export default async function MemberPage({
       </section>
 
       <section>
-        <h2 className="mb-1 text-xl font-bold">Entry history</h2>
-        {entries.data.length === 0 && <p>No entries yet.</p>}
-        <ul className="divide-y divide-neutral-200">
+        <h2 className="mb-2 text-xl font-bold">Entry history</h2>
+        {entries.data.length === 0 && <p className="text-neutral-600">No entries yet.</p>}
+        <ul className="rows empty:hidden">
           {entries.data.map((e) => (
-            <li key={e.id} className="py-2">
+            <li key={e.id} className="py-3">
               {showDateTime(e.entered_at)}
               {e.override_reason && (
                 <span className="block text-base text-neutral-600">

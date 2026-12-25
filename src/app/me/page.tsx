@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signOut } from "@/app/sign-in/actions";
 import { PLANS, showDate, showDateTime, showRupees, type Plan } from "@/lib/members";
+import { Row, StatusBadge } from "@/app/parts";
 import { createSupabase } from "@/lib/supabase";
 
 type Membership = {
@@ -24,13 +25,6 @@ export default async function Me() {
   if (error) throw error;
   const memberships = data as Membership[];
 
-  const row = (label: string, value: string, strong = false) => (
-    <div className="flex justify-between gap-4 py-2">
-      <dt className="text-neutral-600">{label}</dt>
-      <dd className={`text-right ${strong ? "font-bold" : ""}`}>{value}</dd>
-    </div>
-  );
-
   return (
     <div className="space-y-8">
       {memberships.length === 0 && (
@@ -44,22 +38,24 @@ export default async function Me() {
           <header>
             <p className="break-words text-neutral-600">{m.gym_name}</p>
             <h1 className="text-3xl font-bold break-words">{m.full_name}</h1>
+            <p className="mt-2">
+              <StatusBadge status={m.status} />
+            </p>
           </header>
-          <dl className="divide-y divide-neutral-200">
-            {row("Plan", PLANS[m.plan].label)}
-            {row("Status", { active: "Active", expired: "Expired", paused: "Paused" }[m.status], true)}
-            {row("Start date", showDate(m.plan_start))}
-            {row("End date", showDate(m.plan_end), true)}
-            {row("Fees", showRupees(m.total_fee))}
-            {row("Paid", showRupees(m.amount_paid))}
-            {row("Dues", showRupees(m.due_amount), m.due_amount > 0)}
+          <dl className="rows">
+            <Row label="Plan" value={PLANS[m.plan].label} />
+            <Row label="Start date" value={showDate(m.plan_start)} />
+            <Row label="End date" value={showDate(m.plan_end)} strong />
+            <Row label="Fees" value={showRupees(m.total_fee)} />
+            <Row label="Paid" value={showRupees(m.amount_paid)} />
+            <Row label="Dues" value={showRupees(m.due_amount)} strong={m.due_amount > 0} />
           </dl>
           <div>
-            <h2 className="mb-1 text-xl font-bold">Entry history</h2>
-            {m.entries.length === 0 && <p>No entries yet.</p>}
-            <ul className="divide-y divide-neutral-200">
+            <h2 className="mb-2 text-xl font-bold">Entry history</h2>
+            {m.entries.length === 0 && <p className="text-neutral-600">No entries yet.</p>}
+            <ul className="rows empty:hidden">
               {m.entries.map((moment) => (
-                <li key={moment} className="py-2">
+                <li key={moment} className="py-3">
                   {showDateTime(moment)}
                 </li>
               ))}

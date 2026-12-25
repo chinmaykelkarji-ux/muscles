@@ -49,15 +49,15 @@ export default async function Fees({
 
       {gym.role === "owner" && (
         <section>
-          <h2 className="mb-1 text-xl font-bold">Collected</h2>
-          <dl className="divide-y divide-neutral-200">
+          <h2 className="mb-2 text-xl font-bold">Collected</h2>
+          <dl className="rows">
             {[
               ["Today", t.today],
               ["This week", t.week],
               ["This month", t.month],
             ].map(([label, amount]) => (
-              <div key={label} className="flex justify-between py-2">
-                <dt>{label}</dt>
+              <div key={label} className="flex justify-between py-3">
+                <dt className="text-neutral-600">{label}</dt>
                 <dd className="font-bold">{showRupees(amount)}</dd>
               </div>
             ))}
@@ -67,10 +67,10 @@ export default async function Fees({
 
       <section>
         <h2 className="text-xl font-bold">Due list</h2>
-        <p className="text-neutral-600">
+        <p className="mb-2 text-base text-neutral-600">
           Plan ended, or ends within 7 days: {total}
         </p>
-        <ul className="divide-y divide-neutral-200">
+        <ul className="rows empty:hidden">
           {due.data.map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-3">
               <Link href={`/members/${m.id}`} prefetch={false} className="min-w-0 flex-1">
@@ -89,7 +89,7 @@ export default async function Fees({
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`WhatsApp reminder to ${m.full_name}`}
-                className="flex min-h-14 shrink-0 items-center rounded-lg border border-accent px-4 font-semibold text-accent"
+                className="button-plain w-auto shrink-0 px-4 text-base"
               >
                 WhatsApp
               </a>
@@ -101,7 +101,7 @@ export default async function Fees({
             href={`/fees?show=${show + PAGE_SIZE}`}
             prefetch={false}
             scroll={false}
-            className="button-plain"
+            className="button-plain mt-3"
           >
             Show more
           </Link>

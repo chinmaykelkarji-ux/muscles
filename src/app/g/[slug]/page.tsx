@@ -47,7 +47,7 @@ export default async function PublicPage({ params }: Props) {
     <div className="space-y-8">
       <header className="flex items-center gap-4">
         {gym.logo_path && (
-          <img src={link(gym.logo_path)} alt="" className="size-20 shrink-0 rounded-lg object-contain" />
+          <img src={link(gym.logo_path)} alt="" className="size-20 shrink-0 rounded-xl object-contain" />
         )}
         <h1 className="min-w-0 text-3xl font-bold break-words">{gym.name}</h1>
       </header>
@@ -71,7 +71,7 @@ export default async function PublicPage({ params }: Props) {
               src={link(path)}
               alt={`${gym.name}, photo ${i + 1}`}
               loading={i === 0 ? undefined : "lazy"}
-              className="w-full rounded-lg"
+              className="w-full rounded-xl"
             />
           ))}
         </div>
@@ -79,18 +79,18 @@ export default async function PublicPage({ params }: Props) {
 
       {gym.opening_hours && (
         <section>
-          <h2 className="mb-1 text-xl font-bold">Timings</h2>
+          <h2 className="mb-2 text-xl font-bold">Timings</h2>
           <p className="break-words whitespace-pre-wrap">{gym.opening_hours}</p>
         </section>
       )}
 
       {plans.length > 0 && (
         <section>
-          <h2 className="mb-1 text-xl font-bold">Fees</h2>
-          <dl className="divide-y divide-neutral-200">
+          <h2 className="mb-2 text-xl font-bold">Fees</h2>
+          <dl className="rows">
             {plans.map(({ plan, price }) => (
               <div key={plan} className="flex justify-between py-3">
-                <dt>{PLANS[plan].label}</dt>
+                <dt className="text-neutral-600">{PLANS[plan].label}</dt>
                 <dd className="font-bold">{showRupees(price)}</dd>
               </div>
             ))}
@@ -100,7 +100,7 @@ export default async function PublicPage({ params }: Props) {
 
       {gym.address && (
         <section>
-          <h2 className="mb-1 text-xl font-bold">Address</h2>
+          <h2 className="mb-2 text-xl font-bold">Address</h2>
           <p className="break-words whitespace-pre-wrap">{gym.address}</p>
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${gym.name}, ${gym.address}`)}`}
