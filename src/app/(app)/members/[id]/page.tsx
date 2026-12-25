@@ -1,10 +1,20 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { needGym } from "@/lib/gym";
-import { isId, PLANS, showDate, showRupees, todayInIndia, type Plan } from "@/lib/members";
+import {
+  isId,
+  PLANS,
+  showDate,
+  showDateTime,
+  showRupees,
+  todayInIndia,
+  whatsappLink,
+  type Plan,
+} from "@/lib/members";
 import { photoLinks } from "@/lib/storage";
 import { createSupabase } from "@/lib/supabase";
-import { ConfirmButton } from "../../form-parts";
+import { ConfirmButton } from "@/app/form-parts";
 import { deleteMember } from "../actions";
 import { PauseButton } from "../pause-button";
 
@@ -24,7 +34,7 @@ export default async function MemberPage({
     supabase
       .from("members")
       .select(
-        "full_name, phone, photo_path, join_date, plan, plan_start, plan_end, fee_amount, amount_paid, due_amount, paused, paused_on, notes",
+        "full_name, phone, photo_path, join_date, plan, plan_start, plan_end, fee_amount, carried_due, amount_paid, due_amount, paused, paused_on, notes",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -36,7 +46,7 @@ export default async function MemberPage({
       .limit(HISTORY),
     supabase
       .from("entries")
-      .select("id, entered_at")
+      .select("id, entered_at, override_reason")
       .eq("member_id", id)
       .order("entered_at", { ascending: false })
       .limit(HISTORY),
@@ -49,6 +59,10 @@ export default async function MemberPage({
 
   const photo = (await photoLinks(supabase, [m.photo_path])).get(m.photo_path);
   const expired = !m.paused && m.plan_end < todayInIndia();
+
+  // The member's own link: they sign in there with their phone and OTP.
+  const host = (await headers()).get("host");
+  const portal = `${host?.startsWith("localhost") ? "http" : "https"}://${host}/me`;
 
   const row = (label: string, value: string, strong = false) => (
     <div className="flex justify-between gap-4 py-2">
@@ -101,9 +115,40 @@ export default async function MemberPage({
         {row("End date", showDate(m.plan_end))}
         {row("Joined", showDate(m.join_date))}
         {row("Fees", showRupees(m.fee_amount))}
+        {m.carried_due > 0 && row("Old dues", showRupees(m.carried_due))}
         {row("Paid", showRupees(m.amount_paid))}
         {row("Dues", showRupees(m.due_amount), m.due_amount > 0)}
       </dl>
+
+      <div className="space-y-3">
+        {m.due_amount > 0 && (
+          <Link href={`/members/${id}/pay`} className="button">
+            Take fees
+          </Link>
+        )}
+        {!m.paused && (
+          <Link
+            href={`/members/${id}/renew`}
+            className={m.due_amount > 0 ? "button-plain" : "button"}
+          >
+            Renew plan
+          </Link>
+        )}
+        <Link href={`/members/${id}/card`} className="button-plain">
+          QR card
+        </Link>
+        <a
+          href={whatsappLink(
+            m.phone,
+            `Namaste ${m.full_name}, see your plan, dues and entries at ${gym.name} here: ${portal} Sign in with this phone number.`,
+          )}
+          target="_blank"
+          rel="noreferrer"
+          className="button-plain"
+        >
+          Send member link on WhatsApp
+        </a>
+      </div>
 
       {m.notes && (
         <section>
@@ -141,18 +186,19 @@ export default async function MemberPage({
         <ul className="divide-y divide-neutral-200">
           {entries.data.map((e) => (
             <li key={e.id} className="py-2">
-              {new Date(e.entered_at).toLocaleString("en-IN", {
-                dateStyle: "medium",
-                timeStyle: "short",
-                timeZone: "Asia/Kolkata",
-              })}
+              {showDateTime(e.entered_at)}
+              {e.override_reason && (
+                <span className="block text-base text-neutral-600">
+                  Allowed: {e.override_reason}
+                </span>
+              )}
             </li>
           ))}
         </ul>
       </section>
 
       <div className="space-y-3 border-t border-neutral-200 pt-6">
-        <Link href={`/members/${id}/edit`} className="button">
+        <Link href={`/members/${id}/edit`} className="button-plain">
           Edit
         </Link>
         <PauseButton id={id} paused={m.paused} />

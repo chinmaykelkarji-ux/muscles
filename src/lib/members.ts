@@ -31,6 +31,32 @@ export function planEndDate(start: string, plan: Plan) {
     .slice(0, 10);
 }
 
+export function addDays(date: string, days: number) {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+export function showTime(moment: string) {
+  return new Date(moment).toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+export function showDateTime(moment: string) {
+  return new Date(moment).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+// Opens WhatsApp with the message already typed.
+export function whatsappLink(phone: string, message: string) {
+  return `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`;
+}
+
 export function showDate(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", {
     day: "numeric",

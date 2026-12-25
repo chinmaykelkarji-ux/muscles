@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { Gym } from "@/lib/gym";
-import { ErrorText, Field, useSave } from "../form-parts";
+import { PLANS, type Plan } from "@/lib/members";
+import { ErrorText, Field, useSave } from "@/app/form-parts";
 import { saveGym } from "./actions";
 
 export function GymForm({ gym }: { gym?: Gym }) {
@@ -38,6 +39,28 @@ export function GymForm({ gym }: { gym?: Gym }) {
       <Field label={gym?.logo_path ? "Change logo (optional)" : "Logo (optional)"}>
         <input name="photo" type="file" accept="image/*" className="field py-3 text-base" />
       </Field>
+      <fieldset className="space-y-3">
+        <legend className="mb-1 font-medium">
+          Plan prices in ₹ (shown on your public page)
+        </legend>
+        <div className="grid grid-cols-2 gap-3">
+          {Object.entries(PLANS).map(([key, { label }]) => (
+            <Field key={key} label={label}>
+              <input
+                name={`price_${key}`}
+                inputMode="numeric"
+                className="field"
+                maxLength={7}
+                autoComplete="off"
+                defaultValue={gym?.[`price_${key as Plan}`] ?? ""}
+              />
+            </Field>
+          ))}
+        </div>
+        <p className="text-base text-neutral-600">
+          Leave a price empty if you do not offer that plan.
+        </p>
+      </fieldset>
       <ErrorText>{error}</ErrorText>
       {saved && <p role="status" className="font-semibold">Saved</p>}
       <button className="button" disabled={saving}>

@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 // Talks to the database as the signed-in person, so the
 // database's own rules decide what they may see.
-export async function createSupabase() {
+export const createSupabase = cache(async () => {
   const store = await cookies();
   return createServerClient(
     process.env.SUPABASE_URL!,
@@ -23,4 +24,6 @@ export async function createSupabase() {
       },
     },
   );
-}
+});
+
+export type Supabase = Awaited<ReturnType<typeof createSupabase>>;

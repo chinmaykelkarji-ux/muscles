@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { createSupabase } from "./supabase";
+import type { Supabase } from "./supabase";
 
-type Supabase = Awaited<ReturnType<typeof createSupabase>>;
 type Bucket = "member-photos" | "gym-logos";
 
 // Saves the picture from a form. Returns where it was stored,

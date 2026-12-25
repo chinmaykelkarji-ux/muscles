@@ -1,7 +1,7 @@
 "use client";
 
-import { ErrorText, useSave } from "../form-parts";
-import { joinGym } from "../gym/actions";
+import { ErrorText, useSave } from "@/app/form-parts";
+import { joinGym } from "@/app/(app)/gym/actions";
 
 export function JoinButton({ gymId, name }: { gymId: string; name: string }) {
   const { error, saving, save } = useSave();

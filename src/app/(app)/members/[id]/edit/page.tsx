@@ -16,7 +16,7 @@ export default async function EditMember({
   const { data, error } = await supabase
     .from("members")
     .select(
-      "id, full_name, phone, photo_path, join_date, plan, plan_start, plan_end, fee_amount, amount_paid, notes",
+      "id, full_name, phone, photo_path, join_date, plan, plan_start, plan_end, fee_amount, carried_due, amount_paid, notes",
     )
     .eq("id", id)
     .maybeSingle();

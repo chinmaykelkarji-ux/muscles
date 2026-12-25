@@ -5,8 +5,8 @@ Gym management: members, entry, fees and dues.
 ## First-time setup
 
 1. Create a project at supabase.com. Choose the region **South Asia (Mumbai)**.
-2. SQL Editor: paste and run `supabase/migrations/0001_stage1.sql`,
-   then `0002_stage2.sql`, then `0003_paused_days.sql` from the same folder.
+2. SQL Editor: paste and run each file in `supabase/migrations`, one at a time,
+   in order: `0001`, `0002`, `0003`, `0004`.
 3. SQL Editor: paste and run `supabase/check-separation.sql`. It must say PASS.
 4. Authentication > Sign In / Providers > Phone: turn it on.
    - SMS provider: Twilio, with the word `placeholder` in each Twilio box.
@@ -18,6 +18,13 @@ Gym management: members, entry, fees and dues.
 6. Run `npm install` once, then `npm run dev`, and open http://localhost:3000
 7. Sign in with 99999 00001, OTP 123456, and create your gym.
 8. Optional: SQL Editor, run `supabase/test-data.sql` for 500 pretend members.
+
+## Put it online (Vercel)
+
+1. vercel.com > Add New > Project > import this repository.
+2. Under Environment Variables add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`
+   with the same values as in `.env.local`.
+3. Press Deploy. The camera scan needs the https address Vercel gives you.
 
 ## Before real gyms use it
 
@@ -31,5 +38,13 @@ Gym management: members, entry, fees and dues.
 - `src/proxy.ts` - sends people who are not signed in to the sign-in page
 - `src/app/sign-in` - phone and OTP
 - `src/app/setup` - create a gym, or join one as staff
-- `src/app/gym` - gym details, staff, sign out
-- `src/app/members` - list, add, profile, edit, pause, delete
+- `src/app/(app)` - owner and staff screens: dashboard, entry scan, members, fees, gym
+- `src/app/me` - member portal, look only
+- `src/app/g/[slug]` - public gym page with the Join now form
+
+## Packages
+
+- `next`, `react`, `react-dom`, `tailwindcss`, `typescript` - the app itself
+- `@supabase/supabase-js`, `@supabase/ssr` - database and sign-in
+- `qrcode-generator` - draws the QR code on the member card
+- `jsqr` - reads QR codes from the camera (iPhones have no built-in way)

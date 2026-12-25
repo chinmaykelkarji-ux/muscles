@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { needGym } from "@/lib/gym";
 import { createSupabase } from "@/lib/supabase";
-import { ConfirmButton } from "../form-parts";
-import { signOut } from "../sign-in/actions";
-import { removeInvite, removeStaff } from "./actions";
+import { ConfirmButton } from "@/app/form-parts";
+import { signOut } from "@/app/sign-in/actions";
+import { removeGymPhoto, removeInvite, removeStaff } from "./actions";
+import { AddPhoto } from "./add-photo";
 import { AddStaff } from "./add-staff";
 import { GymForm } from "./gym-form";
 
@@ -18,9 +19,6 @@ export default async function GymPage({
 
   return (
     <div className="space-y-6">
-      <Link href="/members" className="back">
-        Back to members
-      </Link>
       <h1 className="text-3xl font-bold break-words">{gym.name}</h1>
       {logo === "failed" && (
         <p role="alert" className="font-semibold text-red-700">
@@ -29,7 +27,29 @@ export default async function GymPage({
       )}
       {gym.role === "owner" && (
         <>
+          <Link href={`/g/${gym.slug}`} target="_blank" className="button-plain">
+            Open public page
+          </Link>
           <GymForm gym={gym} />
+          <section className="space-y-5 border-t border-neutral-200 pt-6">
+            <h2 className="text-2xl font-bold">Photos of the gym</h2>
+            {gym.photo_paths.map((path) => (
+              <div key={path} className="space-y-3">
+                <img
+                  src={supabase.storage.from("gym-logos").getPublicUrl(path).data.publicUrl}
+                  alt=""
+                  className="w-full rounded-lg"
+                />
+                <ConfirmButton
+                  label="Remove photo"
+                  question="Remove this photo?"
+                  confirmLabel="Yes, remove"
+                  action={removeGymPhoto.bind(null, path)}
+                />
+              </div>
+            ))}
+            {gym.photo_paths.length < 6 && <AddPhoto />}
+          </section>
           <StaffSection />
         </>
       )}

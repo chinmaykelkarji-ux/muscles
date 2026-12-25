@@ -1,6 +1,6 @@
 "use client";
 
-import { ErrorText, useSave } from "../form-parts";
+import { ErrorText, useSave } from "@/app/form-parts";
 import { setPaused } from "./actions";
 
 export function PauseButton({ id, paused }: { id: string; paused: boolean }) {

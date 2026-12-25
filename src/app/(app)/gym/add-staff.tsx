@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { ErrorText, Field, useSave } from "../form-parts";
+import { ErrorText, Field, useSave } from "@/app/form-parts";
 import { addStaff } from "./actions";
 
 export function AddStaff() {

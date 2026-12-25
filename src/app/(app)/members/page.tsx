@@ -116,12 +116,6 @@ export default async function Members({
           <p className="break-words text-neutral-600">{gym.name}</p>
           <h1 className="text-3xl font-bold">Members</h1>
         </div>
-        <Link
-          href="/gym"
-          className="flex min-h-12 shrink-0 items-center rounded-lg border border-neutral-400 px-4 font-medium"
-        >
-          Gym
-        </Link>
       </header>
 
       <Link href="/members/new" className="button">

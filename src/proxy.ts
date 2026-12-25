@@ -35,5 +35,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // /g/... is the public gym page: no sign-in needed
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|g/).*)"],
 };

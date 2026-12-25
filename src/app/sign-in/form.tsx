@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ErrorText, Field, useSave } from "../form-parts";
+import { ErrorText, Field, useSave } from "@/app/form-parts";
 import { checkCode, sendCode } from "./actions";
 
 export function SignInForm() {

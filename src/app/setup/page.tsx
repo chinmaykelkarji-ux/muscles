@@ -1,19 +1,29 @@
 import { redirect } from "next/navigation";
 import { findGym } from "@/lib/gym";
 import { createSupabase } from "@/lib/supabase";
-import { GymForm } from "../gym/gym-form";
-import { signOut } from "../sign-in/actions";
+import { GymForm } from "@/app/(app)/gym/gym-form";
+import { signOut } from "@/app/sign-in/actions";
 import { JoinButton } from "./join-button";
 
-export default async function Setup() {
+export default async function Setup({
+  searchParams,
+}: {
+  searchParams: Promise<{ owner?: string }>;
+}) {
+  const { owner } = await searchParams;
   const supabase = await createSupabase();
-  const [gym, invites] = await Promise.all([
+  const [gym, invites, memberships] = await Promise.all([
     findGym(supabase),
     supabase.rpc("my_invites"),
+    supabase.rpc("my_memberships"),
   ]);
-  if (gym) redirect("/members");
+  if (gym) redirect("/");
   if (invites.error) throw invites.error;
+  if (memberships.error) throw memberships.error;
   const gyms = invites.data as { gym_id: string; gym_name: string }[];
+
+  // Gym members go to their own page, unless they said they own a gym.
+  if (gyms.length === 0 && memberships.data.length > 0 && !owner) redirect("/me");
 
   return (
     <div className="space-y-6">

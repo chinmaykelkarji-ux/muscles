@@ -9,14 +9,19 @@ declare
   owner_b uuid := gen_random_uuid();
   staff_a uuid := gen_random_uuid();
   newcomer uuid := gen_random_uuid();
+  portal uuid := gen_random_uuid();
   gym_a uuid := gen_random_uuid();
   gym_b uuid := gen_random_uuid();
   member_a uuid;
   member_b uuid;
+  token_a uuid;
+  token_b uuid;
+  j jsonb;
   t text;
   n integer;
 begin
   begin
+    update auth.users set phone = null where phone in ('919876543210', '916000000001');
     insert into auth.users (id, email) values
       (owner_a, owner_a || '@check.invalid'),
       (owner_b, owner_b || '@check.invalid'),
@@ -78,9 +83,14 @@ begin
     if n <> 0 then raise exception 'FAIL: staff can delete a member'; end if;
 
     -- amount paid cannot be typed in, it comes from payments
-    update public.members set amount_paid = 1000 where id = member_a;
-    select amount_paid into n from public.members where id = member_a;
-    if n <> 400 then raise exception 'FAIL: amount paid can be faked'; end if;
+    begin
+      update public.members set amount_paid = 1000 where id = member_a;
+      raise exception 'FAIL: amount paid can be faked';
+    exception when insufficient_privilege then null; end;
+    begin
+      update public.members set carried_due = 0 where id = member_a;
+      raise exception 'FAIL: old dues can be wiped';
+    exception when insufficient_privilege then null; end;
 
     -- each of these must be refused
     begin
@@ -111,11 +121,78 @@ begin
       raise exception 'FAIL: gym A can upload a photo to gym B';
     exception when insufficient_privilege then null; end;
 
+    -- ---- entry, fees and renewals (still staff of gym A)
+    reset role;
+    select qr_token into token_a from public.members where id = member_a;
+    select qr_token into token_b from public.members where id = member_b;
+    set local role authenticated;
+    if public.mark_entry(token_b, 'door', null) ->> 'result' <> 'unknown' then
+      raise exception 'FAIL: gym A can scan a gym B card'; end if;
+    j := public.mark_entry(token_a, 'door', null);
+    if j ->> 'result' <> 'ok' or (j ->> 'shared')::boolean then
+      raise exception 'FAIL: normal entry not marked: %', j; end if;
+    if public.mark_entry(token_a, 'door', null) ->> 'result' <> 'already' then
+      raise exception 'FAIL: same phone made a second entry'; end if;
+    j := public.mark_entry(token_a, 'second phone', null);
+    if j ->> 'result' <> 'ok' or not (j ->> 'shared')::boolean then
+      raise exception 'FAIL: no card shared warning: %', j; end if;
+    select count(*) into n from public.entry_list;
+    if n <> 2 then raise exception 'FAIL: gym A entry log shows % entries', n; end if;
+
+    begin
+      perform public.take_payment(member_b, 1, 'cash', current_date);
+      raise exception 'FAIL: gym A can take fees for gym B member';
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.renew_member(member_b, 1, 'monthly', current_date, current_date, 1, 0, null);
+      raise exception 'FAIL: gym A can renew gym B member';
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.take_payment(member_a, 601, 'cash', current_date);
+      raise exception 'FAIL: more than the dues can be paid';
+    exception when check_violation then null; end;
+
+    perform public.take_payment(member_a, 100, 'cash', current_date - 1);
+    -- 500 is still unpaid, so after renewing for 1000 with 300 paid: 1200 due
+    perform public.renew_member(member_a, 1, 'monthly', current_date, current_date + 30, 1000, 300, 'upi');
+    select due_amount into n from public.members where id = member_a;
+    if n <> 1200 then raise exception 'FAIL: due after renewal should be 1200, got %', n; end if;
+    begin
+      perform public.renew_member(member_a, 1, 'monthly', current_date, current_date + 30, 1000, 0, null);
+      raise exception 'FAIL: a double tap renews twice';
+    exception when raise_exception then
+      if sqlerrm like 'FAIL%' then raise; end if;
+    end;
+    select month into n from public.fee_totals();
+    if n <> 0 then raise exception 'FAIL: staff can see fee totals'; end if;
+
+    -- expired: refused without a reason, allowed with one
+    update public.members set plan_start = current_date - 60, plan_end = current_date - 30 where id = member_a;
+    reset role;
+    update public.entries set entered_at = now() - interval '1 hour' where gym_id = gym_a;
+    set local role authenticated;
+    if public.mark_entry(token_a, 'door', '  ') ->> 'result' <> 'expired' then
+      raise exception 'FAIL: expired member let in'; end if;
+    if public.mark_entry(token_a, 'door', 'will pay today') ->> 'result' <> 'ok' then
+      raise exception 'FAIL: override did not work'; end if;
+
     -- ---- not signed in at all
     reset role;
     set local role anon;
+    perform public.request_join('check-' || gym_a, 'Visitor', '6000000009', 'monthly');
+    perform public.request_join('check-' || gym_b, 'Visitor', '6000000009', 'monthly');
+    select count(*) into n from public.public_gym('check-' || gym_a);
+    if n <> 1 then raise exception 'FAIL: public page not working'; end if;
+    begin
+      perform public.dashboard();
+      raise exception 'FAIL: dashboard works without signing in';
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.my_memberships();
+      raise exception 'FAIL: member portal works without signing in';
+    exception when insufficient_privilege then null; end;
     foreach t in array array['gyms', 'gym_staff', 'members', 'payments', 'entries', 'member_list',
-      'staff_invites', 'my_gym'] loop
+      'staff_invites', 'my_gym', 'join_requests', 'entry_list'] loop
       begin
         execute format('select count(*) from public.%I', t) into n;
         raise exception 'FAIL: % can be read without signing in', t;
@@ -132,6 +209,10 @@ begin
       insert into public.staff_invites (gym_id, phone, full_name) values (gym_b, '6000000002', 'x');
       raise exception 'FAIL: owner A can add staff to gym B';
     exception when insufficient_privilege then null; end;
+    select count(*) into n from public.join_requests;
+    if n <> 1 then raise exception 'FAIL: owner A sees % join requests', n; end if;
+    select active_members + dues_members into n from public.dashboard();
+    if n <> 1 then raise exception 'FAIL: dashboard counts wrong, got %', n; end if;
     update public.gyms set address = 'x';
     get diagnostics n = row_count;
     if n <> 1 then raise exception 'FAIL: owner A changed % gyms', n; end if;
@@ -157,6 +238,8 @@ begin
     if n <> 0 then raise exception 'FAIL: staff can edit the gym'; end if;
     select count(*) into n from public.staff_invites;
     if n <> 0 then raise exception 'FAIL: staff can see invites'; end if;
+    select count(*) into n from public.join_requests;
+    if n <> 0 then raise exception 'FAIL: staff can see join requests'; end if;
     begin
       insert into public.staff_invites (gym_id, phone, full_name) values (gym_a, '6000000003', 'x');
       raise exception 'FAIL: staff can add staff';
@@ -201,6 +284,26 @@ begin
     exception when unique_violation then null; end;
     reset role;
 
+    -- ---- member portal: Member B's number is 98765 43210 at both gyms
+    reset role;
+    insert into auth.users (id, email, phone) values (portal, portal || '@check.invalid', '919876543210');
+    perform set_config('request.jwt.claims', json_build_object('sub', portal, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', portal::text, true);
+    set local role authenticated;
+    select count(*) into n from public.my_memberships();
+    if n <> 0 then raise exception 'FAIL: portal opens with an unverified phone'; end if;
+    reset role;
+    update auth.users set phone_confirmed_at = now() where id = portal;
+    set local role authenticated;
+    select count(*) into n from public.my_memberships();
+    if n <> 2 then raise exception 'FAIL: portal shows % memberships', n; end if;
+    select count(*) into n from public.members;
+    if n <> 0 then raise exception 'FAIL: a member can read the members table'; end if;
+    update public.members set notes = 'x';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'FAIL: a member can edit'; end if;
+    reset role;
+
     -- ---- owner removes that person: they lose access at once
     perform set_config('request.jwt.claims', json_build_object('sub', owner_a, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', owner_a::text, true);
@@ -222,7 +325,7 @@ begin
     get diagnostics n = row_count;
     if n <> 1 then raise exception 'FAIL: owner cannot delete own member'; end if;
     select sum(amount) into n from public.payments;
-    if n is distinct from 400 then raise exception 'FAIL: payment lost when member deleted'; end if;
+    if n is distinct from 800 then raise exception 'FAIL: payment lost when member deleted'; end if;
     reset role;
 
     -- all good: undo everything made above

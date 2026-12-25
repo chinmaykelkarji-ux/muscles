@@ -5,7 +5,7 @@ import { SignInForm } from "./form";
 export default async function SignIn() {
   const supabase = await createSupabase();
   const { data } = await supabase.auth.getClaims();
-  if (data) redirect("/members");
+  if (data) redirect("/");
 
   return (
     <div className="space-y-5">

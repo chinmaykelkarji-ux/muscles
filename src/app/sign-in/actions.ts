@@ -34,7 +34,7 @@ export async function checkCode(
     if (error.status === 429) return "Too many tries. Please wait a few minutes.";
     return "Wrong or old OTP. Check it, or send a new one.";
   }
-  redirect("/members");
+  redirect("/");
 }
 
 export async function signOut() {
