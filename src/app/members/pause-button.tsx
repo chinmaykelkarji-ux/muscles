@@ -7,6 +7,9 @@ export function PauseButton({ id, paused }: { id: string; paused: boolean }) {
   const { error, saving, save } = useSave();
   return (
     <>
+      {paused && (
+        <p>The paused days are added to the end date when you start again.</p>
+      )}
       <button
         type="button"
         className="button-plain"

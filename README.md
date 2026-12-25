@@ -6,7 +6,7 @@ Gym management: members, entry, fees and dues.
 
 1. Create a project at supabase.com. Choose the region **South Asia (Mumbai)**.
 2. SQL Editor: paste and run `supabase/migrations/0001_stage1.sql`,
-   then `supabase/migrations/0002_stage2.sql`.
+   then `0002_stage2.sql`, then `0003_paused_days.sql` from the same folder.
 3. SQL Editor: paste and run `supabase/check-separation.sql`. It must say PASS.
 4. Authentication > Sign In / Providers > Phone: turn it on.
    - SMS provider: Twilio, with the word `placeholder` in each Twilio box.
