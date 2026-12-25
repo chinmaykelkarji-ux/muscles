@@ -109,7 +109,7 @@ export default async function Dashboard() {
 
       <section>
         <h2 className="mb-2 text-xl font-bold">Who is due</h2>
-        {due.data!.length === 0 && <p className="text-neutral-600">Nobody is due.</p>}
+        {due.data!.length === 0 && <p className="text-neutral-600">No plan has ended or ends within 7 days.</p>}
         <ul className="rows empty:hidden">
           {due.data!.map((m) => (
             <li key={m.id}>

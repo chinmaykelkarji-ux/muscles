@@ -38,8 +38,8 @@ export default async function Setup({
       <h2 className="text-3xl font-bold">Create your gym</h2>
       {gyms.length === 0 && (
         <p>
-          For gym owners. If you are staff, ask the owner to add your phone
-          number, then open this page again.
+          For gym owners only. Members and staff: your gym has not saved this
+          phone number. Ask them to add it, then open this page again.
         </p>
       )}
       <GymForm />
