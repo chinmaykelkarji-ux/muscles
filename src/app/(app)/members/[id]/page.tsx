@@ -62,7 +62,8 @@ export default async function MemberPage({
   const expired = !m.paused && m.plan_end < todayInIndia();
 
   // The member's private link. It opens their page without signing in.
-  const host = (await headers()).get("host");
+  // Always the public address: Vercel's other addresses for this app ask visitors to sign in.
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? (await headers()).get("host");
   const portal = `${host?.startsWith("localhost") ? "http" : "https"}://${host}/m/${m.link_token}`;
 
   return (
